@@ -57,51 +57,56 @@ const getPreviousTermAverage = async (studentId, term, session) => {
 // ─────────────────────────────────────────────────────────────
 export const uploadSubjectResult = async (req, res) => {
   try {
-const {
-  studentId,
-  subject,
-  classLevel,
-  term,
-  session,
-  hwk,
-  cf,
-  ca1,
-  ca2,
-  exam,
-  firstTermAverage,
-  secondTermAverage,
-} = req.body;    
-const teacherId = req.user._id;
+    const {
+      studentId,
+      subject,
+      classLevel,
+      term,
+      session,
+      hwk,
+      cf,
+      ca1,
+      ca2,
+      exam,
+      firstTermAverage,
+      secondTermAverage,
+    } = req.body;
+    const teacherId = req.user._id;
 
     if (!TERM_FIELDS[term]) {
       return res.status(400).json({ message: `Invalid term: ${term}` });
     }
+    if (!subject?.trim() || !classLevel?.trim() || !session?.trim()) {
+      return res.status(400).json({ message: "Subject, class and session are required" });
+    }
 
     // Verify teacher assignment
-const teacher = req.user;
+    const teacher = req.user;
+    const normalize = (value) => String(value ?? "").trim().toUpperCase();
+    const requestedSubject = normalize(subject);
+    const requestedClass = normalize(classLevel);
+    let isAssigned = req.isSuperAdmin;
+    if (!isAssigned) {
+      const sessionAssignments = await SubjectAssignment.find({
+        teacher: teacherId,
+        session,
+        isActive: true,
+      }).select("subject classLevels");
+      isAssigned = sessionAssignments.length
+        ? sessionAssignments.some((assignment) =>
+            normalize(assignment.subject) === requestedSubject &&
+            assignment.classLevels.some((assignedClass) => normalize(assignedClass) === requestedClass)
+          )
+        : (teacher.subject || "").split(",").some((assignedSubject) => normalize(assignedSubject) === requestedSubject) &&
+          [...(teacher.assignedClasses || []), teacher.assignedClass]
+            .some((assignedClass) => normalize(assignedClass) === requestedClass);
+    }
 
-const teacherSubjects = (teacher.subject || "")
-  .split(",")
-  .map(s => s.trim().toUpperCase());
-
-const requestedSubject = subject.trim().toUpperCase();
-
-const assignedClasses = (teacher.assignedClasses || [])
-  .map(c => c.trim().toUpperCase());
-
-const requestedClass = classLevel.trim().toUpperCase();
-
-if (
-  !req.isSuperAdmin &&
-  (
-    !teacherSubjects.includes(requestedSubject) ||
-    !assignedClasses.includes(requestedClass)
-  )
-) {
-  return res.status(403).json({
-    message: "You are not assigned to teach this subject in this class.",
-  });
-}
+    if (!req.isSuperAdmin && !isAssigned) {
+      return res.status(403).json({
+        message: "You are not assigned to teach this subject in this class.",
+      });
+    }
     // Validate scores
     const scores = {
       hwk:  Number(hwk),
