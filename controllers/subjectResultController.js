@@ -31,6 +31,7 @@ const TERM_FIELDS = {
 };
 
 const MAX_TOTAL = 100; // hwk(10) + ca1(10) + ca2(10) + exam(60)
+const normalize = (value) => String(value ?? "").trim().toLowerCase();
 
 const gradeAndRemark = (total) => {
   // Grade based on percentage out of 90
@@ -82,7 +83,6 @@ export const uploadSubjectResult = async (req, res) => {
 
     // Verify teacher assignment
     const teacher = req.user;
-    const normalize = (value) => String(value ?? "").trim().toUpperCase();
     const requestedSubject = normalize(subject);
     const requestedClass = normalize(classLevel);
     let isAssigned = req.isSuperAdmin;
@@ -150,21 +150,63 @@ if (term === "3rd Term") {
       : null;
 }
 
-    const result = await SubjectResult.findOneAndUpdate(
-      { student: studentId, subject, term, session },
-      {
-        ...scores,
-        total,
-        grade,
-        remark,
-        teacher:    teacherId,
-        classLevel,
-        status:     "submitted",
-        firstTermAverage: firstAvg,
-        secondTermAverage: secondAvg,
-      },
-      { upsert: true, new: true }
-    );
+    const identity = {
+      student: studentId,
+      normalizedSubject: requestedSubject,
+      normalizedClass: requestedClass,
+      term,
+      session,
+    };
+    const update = {
+      ...scores,
+      total,
+      grade,
+      remark,
+      teacher: teacherId,
+      subject: subject.trim(),
+      classLevel: classLevel.trim(),
+      normalizedSubject: requestedSubject,
+      normalizedClass: requestedClass,
+      status: "submitted",
+      firstTermAverage: firstAvg,
+      secondTermAverage: secondAvg,
+    };
+
+    // Older records predate the normalized keys. Repair their keys before an
+    // upsert, otherwise the unique index treats every missing key as null.
+    const legacyResult = await SubjectResult.findOne({
+      student: studentId,
+      term,
+      session,
+      normalizedSubject: null,
+      normalizedClass: null,
+    });
+    if (legacyResult) {
+      const legacySubject = normalize(legacyResult.subject);
+      const legacyClass = normalize(legacyResult.classLevel);
+      if (!legacySubject || !legacyClass) {
+        return res.status(409).json({
+          message: "An existing subject result is missing its subject or class. Please contact an administrator.",
+        });
+      }
+      legacyResult.normalizedSubject = legacySubject;
+      legacyResult.normalizedClass = legacyClass;
+      await legacyResult.save();
+    }
+
+    let result;
+    try {
+      result = await SubjectResult.findOneAndUpdate(identity, update, {
+        upsert: true,
+        new: true,
+      });
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      result = await SubjectResult.findOneAndUpdate(identity, update, {
+        new: true,
+      });
+      if (!result) throw err;
+    }
 
     res.status(201).json(result);
   } catch (err) {

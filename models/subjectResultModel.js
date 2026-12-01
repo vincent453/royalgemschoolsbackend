@@ -13,6 +13,8 @@ const subjectResultSchema = new mongoose.Schema({
   },
   subject:    { type: String, required: true, trim: true },
   classLevel: { type: String, required: true },
+  normalizedSubject: { type: String, required: true },
+  normalizedClass:   { type: String, required: true },
   term:       { type: String, required: true },
   session:    { type: String, required: true },
 
@@ -42,7 +44,7 @@ const subjectResultSchema = new mongoose.Schema({
 
 // One subject result per student per subject per term per session
 subjectResultSchema.index(
-  { student: 1, subject: 1, term: 1, session: 1 },
+  { student: 1, normalizedSubject: 1, normalizedClass: 1, term: 1, session: 1 },
   { unique: true }
 );
 
