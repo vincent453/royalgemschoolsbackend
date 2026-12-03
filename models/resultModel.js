@@ -81,9 +81,9 @@ const resultSchema = new mongoose.Schema(
     inclusiveLearningActivities: {
       type: [ratingSchema],
       default: [
-        { label: "Practical Life Exercise", rating: null },
-        { label: "Reading",                 rating: null },
-        { label: "Circle Time",             rating: null },
+        { label: "Circle Time",                  rating: null },
+        { label: "Reading",                      rating: null },
+        { label: "Inclusive Learning Activities", rating: null },
       ],
     },
 
