@@ -2,6 +2,8 @@ import express from "express";
 import {
   uploadResult,
   getStudentResult,
+  getResultForEdit,
+  updateResult,
   getPortalResults,
   getPortalResult,
   getStudentCumulativeResults,
@@ -10,7 +12,7 @@ import {
   getPendingResults,
   finalizeResult,
 } from "../controllers/resultController.js";
-import { protect, protectAdminOrUser } from "../middleware/authMiddleware.js";
+import { protect, protectAdminOrUser, protectStaffAdmin } from "../middleware/authMiddleware.js";
 import { protectPortal } from "../middleware/portalMiddleware.js";
 import Result from "../models/resultModel.js";
 
@@ -23,6 +25,10 @@ router.get("/portal/:resultId", protectPortal, getPortalResult);
 
 // ✅ Admin + Teacher can view all pending results ready to finalize
 router.get("/pending", protectAdminOrUser, getPendingResults);
+
+// Admins can load and update a finalized result by its result-record ID.
+router.get("/by-id/:id", protectStaffAdmin, getResultForEdit);
+router.put("/by-id/:id", protectStaffAdmin, updateResult);
 
 // ✅ Admin + Teacher can view all results
 router.get("/", protectAdminOrUser, getAllResults);

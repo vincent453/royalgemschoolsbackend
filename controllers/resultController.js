@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Result             from "../models/resultModel.js";
 import Student            from "../models/studentModel.js";
 import SubjectResult      from "../models/subjectResultModel.js";
@@ -295,6 +296,157 @@ export const getStudentResult = async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+};
+
+export const getResultForEdit = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid result ID" });
+    }
+
+    const result = await Result.findById(req.params.id).populate(
+      "student",
+      "firstName lastName classLevel profilePhoto regNumber gender dateOfBirth"
+    );
+    if (!result) return res.status(404).json({ message: "Result not found" });
+    if (!result.student) return res.status(404).json({ message: "Student not found for this result" });
+
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateResult = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid result ID" });
+    }
+
+    const result = await Result.findById(req.params.id).populate(
+      "student",
+      "firstName lastName classLevel profilePhoto regNumber gender dateOfBirth"
+    );
+    if (!result) return res.status(404).json({ message: "Result not found" });
+    if (!result.student) return res.status(404).json({ message: "Student not found for this result" });
+
+    const { subjects } = req.body;
+    if (!Array.isArray(subjects) || subjects.length === 0) {
+      return res.status(400).json({ message: "At least one subject is required" });
+    }
+
+    const scoreLimits = { hwk: 10, cf: 10, ca1: 10, ca2: 10, exam: 60 };
+    const gradedSubjects = [];
+    let totalScore = 0;
+
+    for (const [index, subject] of subjects.entries()) {
+      const name = typeof subject?.name === "string" ? subject.name.trim() : "";
+      if (!name) {
+        return res.status(400).json({ message: `Subject ${index + 1} needs a name` });
+      }
+
+      const scores = {};
+      for (const [field, max] of Object.entries(scoreLimits)) {
+        const rawValue = subject[field];
+        const value = Number(rawValue);
+        if (rawValue === "" || rawValue === null || rawValue === undefined || !Number.isFinite(value) || value < 0 || value > max) {
+          return res.status(400).json({
+            message: `${field.toUpperCase()} must be between 0 and ${max} for ${name}`,
+          });
+        }
+        scores[field] = value;
+      }
+
+      const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+      const { grade, remark } = computeGrade(total);
+      totalScore += total;
+      gradedSubjects.push({ name, ...scores, total, grade, remark });
+    }
+
+    const normalizeRatings = (items, fieldName) => {
+      if (!Array.isArray(items)) {
+        return { error: `${fieldName} must be a list` };
+      }
+
+      const normalized = [];
+      for (const item of items) {
+        const label = typeof item?.label === "string" ? item.label.trim() : "";
+        if (!label) return { error: `${fieldName} entries need a label` };
+        if (item.rating === "" || item.rating === null || item.rating === undefined) {
+          normalized.push({ label, rating: null });
+          continue;
+        }
+        const rating = Number(item.rating);
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+          return { error: `${fieldName} ratings must be between 1 and 5` };
+        }
+        normalized.push({ label, rating });
+      }
+      return { values: normalized };
+    };
+
+    const ratingFields = [
+      ["affectiveDispositions", "Affective dispositions"],
+      ["psychomotorDispositions", "Psychomotor dispositions"],
+      ["inclusiveLearningActivities", "Inclusive learning activities"],
+    ];
+    const normalizedRatings = {};
+    for (const [field, label] of ratingFields) {
+      const normalized = normalizeRatings(req.body[field], label);
+      if (normalized.error) return res.status(400).json({ message: normalized.error });
+      normalizedRatings[field] = normalized.values;
+    }
+
+    const countFields = [
+      ["timesSchoolOpened", "Times school opened"],
+      ["timesPresent", "Times present"],
+      ["numberOfStudentsInClass", "Number of students in class"],
+    ];
+    const counts = {};
+    for (const [field, label] of countFields) {
+      const value = Number(req.body[field]);
+      if (!Number.isFinite(value) || value < 0) {
+        return res.status(400).json({ message: `${label} must be a non-negative number` });
+      }
+      counts[field] = value;
+    }
+
+    for (const field of ["teacherRemark", "headRemark", "nextTermBegins"]) {
+      if (req.body[field] !== undefined && typeof req.body[field] !== "string") {
+        return res.status(400).json({ message: `${field} must be text` });
+      }
+    }
+
+    const average = totalScore / gradedSubjects.length;
+    result.subjects = gradedSubjects;
+    result.totalScore = totalScore;
+    result.average = Number(average.toFixed(2));
+    result.gpa = Number(computeGpa(average).toFixed(2));
+    result.resultStatus = average >= 40 ? "Pass" : "Fail";
+    Object.assign(result, counts, normalizedRatings);
+    result.teacherRemark = req.body.teacherRemark ?? "";
+    result.headRemark = req.body.headRemark ?? "";
+    result.nextTermBegins = req.body.nextTermBegins ?? "";
+
+    await result.save();
+
+    if (result.term === "1st Term") {
+      await Result.updateMany(
+        { student: result.student._id, session: result.session, term: { $in: ["2nd Term", "3rd Term"] } },
+        { firstTermAverage: result.average }
+      );
+    } else if (result.term === "2nd Term") {
+      await Result.updateMany(
+        { student: result.student._id, session: result.session, term: "3rd Term" },
+        { secondTermAverage: result.average }
+      );
+    }
+
+    await recomputeClassAverage(result.student.classLevel, result.term, result.session);
+    res.json({ message: "Result updated successfully", result });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 
