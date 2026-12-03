@@ -18,12 +18,13 @@ const subjectResultSchema = new mongoose.Schema({
   term:       { type: String, required: true },
   session:    { type: String, required: true },
 
-  // ── Scores (cwk removed) ─────────────────────────────────
+  // ── Scores ───────────────────────────────────────────────
+  cf:   { type: Number, default: 0, min: 0, max: 10 }, // Classwork  0–10
   hwk:  { type: Number, default: 0, min: 0, max: 10 }, // Home Work   0–10
   ca1:  { type: Number, default: 0, min: 0, max: 10 }, // CA1         0–10
   ca2:  { type: Number, default: 0, min: 0, max: 10 }, // CA2         0–10
   exam: { type: Number, default: 0, min: 0, max: 60 }, // Exam        0–60
-  // total = hwk + ca1 + ca2 + exam = max 90
+  // total = hwk + cf + ca1 + ca2 + exam = max 100
 
   // ── Carry-forward averages (stored on 2nd and 3rd term records) ──
   // These are pulled from previous term Result documents at finalize time
