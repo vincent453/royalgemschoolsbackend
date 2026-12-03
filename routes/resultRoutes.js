@@ -2,6 +2,8 @@ import express from "express";
 import {
   uploadResult,
   getStudentResult,
+  getPortalResults,
+  getPortalResult,
   getStudentCumulativeResults,
   renderResultCard,
   getAllResults,
@@ -9,9 +11,15 @@ import {
   finalizeResult,
 } from "../controllers/resultController.js";
 import { protect, protectAdminOrUser } from "../middleware/authMiddleware.js";
+import { protectPortal } from "../middleware/portalMiddleware.js";
 import Result from "../models/resultModel.js";
 
 const router = express.Router();
+
+// Student and parent portal — scope every result to the student in the portal token.
+router.get("/portal/me", protectPortal, getPortalResults);
+router.get("/portal/cumulative", protectPortal, getStudentCumulativeResults);
+router.get("/portal/:resultId", protectPortal, getPortalResult);
 
 // ✅ Admin + Teacher can view all pending results ready to finalize
 router.get("/pending", protectAdminOrUser, getPendingResults);

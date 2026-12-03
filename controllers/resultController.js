@@ -298,6 +298,29 @@ export const getStudentResult = async (req, res) => {
   }
 };
 
+export const getPortalResults = async (req, res) => {
+  try {
+    const results = await Result.find({ student: req.studentId }).sort({ createdAt: -1 });
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const getPortalResult = async (req, res) => {
+  try {
+    const result = await Result.findOne({
+      _id: req.params.resultId,
+      student: req.studentId,
+    }).populate("student");
+
+    if (!result) return res.status(404).json({ message: "No result found" });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 // ─────────────────────────────────────────────────────────────
 // GET ALL RESULTS (JSON)
 // ─────────────────────────────────────────────────────────────
@@ -491,7 +514,8 @@ export const viewAllResults = async (req, res) => {
 
 export const getStudentCumulativeResults = async (req, res) => {
   try {
-    const results = await Result.find({ student: req.params.studentId })
+    const studentId = req.studentId ?? req.params.studentId;
+    const results = await Result.find({ student: studentId })
       .populate("student", "firstName lastName classLevel regNumber")
       .sort({ session: 1, createdAt: 1 });
 
