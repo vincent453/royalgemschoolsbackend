@@ -63,6 +63,22 @@ export const getReportCardBranding = async (req, res) => {
   }
 };
 
+export const getPublicAdmissionSettings = async (req, res) => {
+  try {
+    const settings = await getOrCreate();
+    res.json({
+      session: settings.session,
+      admissionTerm1Opens: settings.admissionTerm1Opens,
+      admissionTerm1Closes: settings.admissionTerm1Closes,
+      admissionTerm2Opens: settings.admissionTerm2Opens,
+      admissionTerm2Closes: settings.admissionTerm2Closes,
+      admissionResumptionDate: settings.admissionResumptionDate,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const updateAvatar = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: "No file uploaded" });
@@ -90,6 +106,8 @@ export const updateSchoolInfo = async (req, res) => {
     const allowed = [
       "schoolName", "tagline", "email", "phone",
       "address", "address2", "website", "session", "currentTerm",
+      "admissionTerm1Opens", "admissionTerm1Closes",
+      "admissionTerm2Opens", "admissionTerm2Closes", "admissionResumptionDate",
     ];
 
     const updates = {};

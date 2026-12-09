@@ -4,6 +4,7 @@ import { protect } from "../middleware/authMiddleware.js";
 import {
   getSchoolInfo,
   getReportCardBranding,
+  getPublicAdmissionSettings,
   updateSchoolInfo,
   updateSchoolLogo,
   updateIkoroduLogo,
@@ -24,6 +25,7 @@ const upload = multer({
 });
 
 router.get("/school/report-card", getReportCardBranding);
+router.get("/school/admissions", getPublicAdmissionSettings);
 
 // All settings routes require admin auth
 router.use(protect);
