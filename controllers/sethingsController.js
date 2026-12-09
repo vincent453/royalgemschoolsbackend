@@ -54,7 +54,10 @@ export const getSchoolInfo = async (req, res) => {
 export const getReportCardBranding = async (req, res) => {
   try {
     const settings = await getOrCreate();
-    res.json({ stampSignature: settings.stampSignature });
+    res.json({
+      stampSignature: settings.stampSignature,
+      ikoroduLogo: settings.ikoroduLogo,
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -130,6 +133,25 @@ export const updateSchoolLogo = async (req, res) => {
     );
 
     res.json({ logoUrl: settings.logo });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+export const updateIkoroduLogo = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const result = await uploadToCloudinary(req.file.buffer, "school_logos");
+    const settings = await Settings.findOneAndUpdate(
+      {},
+      { $set: { ikoroduLogo: result.secure_url } },
+      { upsert: true, new: true }
+    );
+
+    res.json({ logoUrl: settings.ikoroduLogo });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

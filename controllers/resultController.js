@@ -173,6 +173,7 @@ export const finalizeResult = async (req, res) => {
   try {
     const {
       studentId, term, session,
+      useIkoroduLogo,
       timesSchoolOpened, timesPresent, numberOfStudentsInClass,
       affectiveDispositions, psychomotorDispositions, inclusiveLearningActivities,
       teacherRemark, headRemark, nextTermBegins,
@@ -257,6 +258,7 @@ export const finalizeResult = async (req, res) => {
       gpa:          Number(gpa.toFixed(2)),
       resultStatus,
       source:       "aggregated",
+      useIkoroduLogo: typeof useIkoroduLogo === "boolean" ? useIkoroduLogo : undefined,
       firstTermAverage,
       secondTermAverage,
       timesSchoolOpened:           timesSchoolOpened       ?? 0,

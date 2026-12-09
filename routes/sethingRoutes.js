@@ -6,6 +6,7 @@ import {
   getReportCardBranding,
   updateSchoolInfo,
   updateSchoolLogo,
+  updateIkoroduLogo,
   updateSchoolStampSignature,
   getAccount,
   updateAccount,
@@ -31,6 +32,7 @@ router.use(protect);
 router.get   ("/school",      getSchoolInfo);
 router.patch ("/school",      updateSchoolInfo);
 router.post  ("/school/logo", upload.single("logo"), updateSchoolLogo);
+router.post  ("/school/ikorodu-logo", upload.single("logo"), updateIkoroduLogo);
 router.post(
   "/school/stamp-signature",
   upload.single("stampSignature"),

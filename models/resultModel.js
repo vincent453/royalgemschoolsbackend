@@ -43,6 +43,7 @@ const resultSchema = new mongoose.Schema(
       enum:    ["direct", "aggregated"],
       default: "direct",
     },
+    useIkoroduLogo: { type: Boolean },
 
     // ── Carry-forward term averages (for report card display) ──
     // Stored at the Result level for quick access on the report card
