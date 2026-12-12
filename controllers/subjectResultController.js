@@ -34,14 +34,14 @@ const MAX_TOTAL = 100; // hwk(10) + ca1(10) + ca2(10) + exam(60)
 const normalize = (value) => String(value ?? "").trim().toLowerCase();
 
 const gradeAndRemark = (total) => {
-  // Grade based on percentage out of 90
+  // Grade based on percentage out of 100
   const pct = (total / MAX_TOTAL) * 100;
-  if (pct >= 85) return { grade: "A", remark: "Excellent" };
-  if (pct >= 70) return { grade: "B", remark: "V.Good"    };
-  if (pct >= 60) return { grade: "C", remark: "Good"      };
-  if (pct >= 50) return { grade: "D", remark: "Fair"      };
-  if (pct >= 40) return { grade: "E", remark: "Poor"      };
-  return              { grade: "F", remark: "Fail"      };
+  if (pct >= 85) return { grade: "A", remark: "EXCELLENT" };
+  if (pct >= 70) return { grade: "B", remark: "VERY GOOD" };
+  if (pct >= 60) return { grade: "C", remark: "GOOD"      };
+  if (pct >= 50) return { grade: "D", remark: "AVERAGE"  };
+  if (pct >= 40) return { grade: "E", remark: "FAIR"     };
+  return              { grade: "F", remark: "POOR"     };
 };
 
 // ─────────────────────────────────────────────────────────────

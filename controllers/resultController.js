@@ -12,12 +12,12 @@ const MAX_TOTAL = 100; // hwk(10) + ca1(10) + ca2(10) + exam(60)
 
 const computeGrade = (total) => {
   const pct = (total / MAX_TOTAL) * 100;
-  if (pct >= 85) return { grade: "A", remark: "Excellent" };
-  if (pct >= 70) return { grade: "B", remark: "V.Good"    };
-  if (pct >= 60) return { grade: "C", remark: "Good"      };
-  if (pct >= 50) return { grade: "D", remark: "Fair"      };
-  if (pct >= 40) return { grade: "E", remark: "Poor"      };
-  return              { grade: "F", remark: "Fail"      };
+  if (pct >= 85) return { grade: "A", remark: "EXCELLENT" };
+  if (pct >= 70) return { grade: "B", remark: "VERY GOOD" };
+  if (pct >= 60) return { grade: "C", remark: "GOOD"      };
+  if (pct >= 50) return { grade: "D", remark: "AVERAGE"  };
+  if (pct >= 40) return { grade: "E", remark: "FAIR"     };
+  return              { grade: "F", remark: "POOR"     };
 };
 
 const computeGpa = (average) => {
@@ -612,12 +612,12 @@ export const renderResultCard = async (req, res) => {
       },
       nextTermBegins: result.nextTermBegins || "",
       gradingScale: [
-        { grade: "A", range: "85 – 100%", remark: "Excellent" },
-        { grade: "B", range: "70 – 84%",  remark: "V.Good"    },
-        { grade: "C", range: "60 – 69%",  remark: "Good"      },
-        { grade: "D", range: "50 – 59%",  remark: "Fair"      },
-        { grade: "E", range: "40 – 49%",  remark: "Poor"      },
-        { grade: "F", range: "0 – 39%",   remark: "Fail"      },
+        { grade: "A", range: "85 – 100%", remark: "EXCELLENT" },
+        { grade: "B", range: "70 – 84%",  remark: "VERY GOOD" },
+        { grade: "C", range: "60 – 69%",  remark: "GOOD"      },
+        { grade: "D", range: "50 – 59%",  remark: "AVERAGE"   },
+        { grade: "E", range: "40 – 49%",  remark: "FAIR"      },
+        { grade: "F", range: "0 – 39%",   remark: "POOR"      },
       ],
     };
 
