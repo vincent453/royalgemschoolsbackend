@@ -10,6 +10,7 @@
     "start": "node app.js",
     "dev": "nodemon index.js",
     "clean-duplicate-subjects": "node ./scripts/cleanDuplicateSubjectResults.js",
+    "update-existing-result-grades": "node ./scripts/updateExistingResultGrades.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
